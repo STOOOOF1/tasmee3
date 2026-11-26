@@ -1,6 +1,15 @@
 {
   "format": "tasmee3-index/1",
   "poems": [
-    { "id": "demo-alfiyya", "title": "مثال: مطلع ألفية ابن مالك", "file": "demo-alfiyya.json" }
+    {
+      "id": "tawheed-iman",
+      "title": "منظومة التوحيد والإيمان",
+      "file": "tawheed-iman.json"
+    },
+    {
+      "id": "demo-alfiyya",
+      "title": "مثال: مطلع ألفية ابن مالك",
+      "file": "demo-alfiyya.json"
+    }
   ]
 }

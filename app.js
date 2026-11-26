@@ -96,17 +96,20 @@ function setPoem(p) {
   $('#fromB').value = r.from; $('#toB').value = r.to;
   const cs = $('#chapterSelect'); cs.innerHTML = '<option value="">— اختر بابًا —</option>';
   p.chapters.forEach((c, i) => cs.insertAdjacentHTML('beforeend', `<option value="${i}">${esc(c.title)} (${c.from}–${c.to})</option>`));
+  cs.classList.toggle('hidden', !p.chapters.length);
+  const au = $('#audioLink'); au.classList.toggle('hidden', !p.audio); if (p.audio) au.href = p.audio;
   renderPoemPicker();
   resetStage(); renderReview();
 }
 function renderPoemPicker() {
   let sel = $('#poemPicker');
-  if (!sel) { sel = document.createElement('select'); sel.id = 'poemPicker'; $('#tab-text .card').prepend(sel); sel.onchange = async () => {
+  if (!sel) { sel = document.createElement('select'); sel.id = 'poemPicker'; sel.setAttribute('aria-label', 'المنظومة'); $('#tab-recite .range').prepend(sel); sel.onchange = async () => {
     if (sel.value === '__custom') return setPoem(LS.get('customPoem'));
     const e = poemsIndex.find(p => p.id === sel.value); setPoem(validate(await (await fetch('data/' + e.file)).json()));
   }; }
   const custom = LS.get('customPoem', null);
   sel.innerHTML = poemsIndex.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('') + (custom ? `<option value="__custom">${esc(custom.title)} (ملصق)</option>` : '');
+  sel.classList.toggle('hidden', sel.options.length < 2);
   sel.value = poem && poem.id === (custom && custom.id) && !poemsIndex.find(x => x.id === poem.id) ? '__custom' : poem ? poem.id : '';
   $('#textInfo').textContent = poem ? `المنظومة الحالية: ${poem.title} — ${poem.abyat.length} بيتًا، ${poem.chapters.length} بابًا.` : '';
 }
@@ -282,6 +285,7 @@ $$('.tabs button').forEach(b => b.onclick = () => {
 });
 $('#fromB').onchange = () => { if (+$('#toB').value < +$('#fromB').value) $('#toB').value = $('#fromB').value; resetStage(); };
 $('#toB').onchange = resetStage;
+['#fromB', '#toB'].forEach(id => $(id).addEventListener('focus', e => e.target.select()));
 $('#chapterSelect').onchange = e => { const c = poem.chapters[e.target.value]; if (c) { $('#fromB').value = c.from; $('#toB').value = c.to; reviewQueue = null; resetStage(); } };
 $('#micBtn').onclick = toggleMic;
 $('#typeBtn').onclick = () => { $('#typed').classList.toggle('hidden'); $('#checkTyped').classList.toggle('hidden'); $('#typed').focus(); };
