@@ -1,0 +1,6 @@
+{
+  "format": "tasmee3-index/1",
+  "poems": [
+    { "id": "demo-alfiyya", "title": "مثال: مطلع ألفية ابن مالك", "file": "demo-alfiyya.json" }
+  ]
+}

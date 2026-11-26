@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسميع المنظومة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">۞</span>
+    <div>
+      <h1 id="poemTitle">تسميع المنظومة</h1>
+      <small id="poemMeta">—</small>
+    </div>
+  </div>
+  <div class="profile">
+    <select id="profileSelect" aria-label="الحافظ"></select>
+    <button class="icon" id="addProfile" title="إضافة حافظ">＋</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="recite" class="active">التسميع</button>
+  <button data-tab="review">المراجعة</button>
+  <button data-tab="text">النص</button>
+  <button data-tab="settings">الإعدادات</button>
+</nav>
+
+<main>
+  <!-- التسميع -->
+  <section id="tab-recite" class="tab active">
+    <div class="card range">
+      <label>من البيت <input type="number" id="fromB" min="1" value="1"></label>
+      <label>إلى البيت <input type="number" id="toB" min="1" value="1"></label>
+      <select id="chapterSelect"><option value="">— اختر بابًا —</option></select>
+    </div>
+
+    <div class="card stage">
+      <div class="prompt" id="prompt"></div>
+      <div class="controls">
+        <button class="primary big" id="micBtn">🎙️ ابدأ التسميع</button>
+        <button id="typeBtn">⌨️ كتابة</button>
+        <button id="hintBtn">💡 تلميح</button>
+        <button id="showBtn">👁️ إظهار</button>
+      </div>
+      <div class="live" id="live"></div>
+      <textarea id="typed" class="hidden" rows="4" placeholder="اكتب ما تحفظه هنا ثم اضغط «صحّح»"></textarea>
+      <div class="controls"><button id="checkTyped" class="primary hidden">✔ صحّح</button></div>
+    </div>
+
+    <div class="card result hidden" id="resultCard">
+      <div class="score" id="score"></div>
+      <div class="legend">
+        <span class="w ok">صحيحة</span><span class="w near">قريبة</span><span class="w sub">مبدلة</span><span class="w miss">ساقطة</span><span class="w extra">زائدة</span>
+      </div>
+      <div id="resultBody"></div>
+      <div class="controls">
+        <button id="retryBtn">↻ أعد</button>
+        <button class="primary" id="nextBtn">التالي ←</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- المراجعة -->
+  <section id="tab-review" class="tab">
+    <div class="card">
+      <h2>الأبيات المستحقة للمراجعة</h2>
+      <p class="muted">تُقدَّم الأبيات التي أخطأت فيها أكثر، ثم ما طال عهدك به.</p>
+      <div class="controls">
+        <button class="primary" id="reviewStart">ابدأ مراجعة ١٠ أبيات</button>
+      </div>
+      <div id="reviewStats" class="stats"></div>
+      <div id="heat" class="heat"></div>
+    </div>
+  </section>
+
+  <!-- النص -->
+  <section id="tab-text" class="tab">
+    <div class="card">
+      <h2>نص المنظومة</h2>
+      <p class="muted">الصق النص المعتمد. كل بيت في سطر، وافصل بين الشطرين بـ <b>...</b> أو <b>*</b> أو علامة جدولة. السطر الذي يبدأ بـ <b>#</b> عنوان باب.</p>
+      <input id="titleInput" placeholder="اسم المنظومة">
+      <textarea id="poemInput" rows="12" placeholder="# باب ...&#10;الشطر الأول ... الشطر الثاني"></textarea>
+      <label class="check"><input type="checkbox" id="twoLines"> كل شطر في سطر مستقل (كل سطرين بيت)</label>
+      <div class="controls">
+        <button class="primary" id="saveText">حفظ النص</button>
+        <button id="exportJson">تنزيل JSON</button>
+        <label class="file">استيراد JSON<input type="file" id="importJson" accept=".json"></label>
+      </div>
+      <p class="muted" id="textInfo"></p>
+    </div>
+  </section>
+
+  <!-- الإعدادات -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h2>التعرّف على الصوت</h2>
+      <label class="radio"><input type="radio" name="engine" value="browser" checked> مجاني (متصفح Chrome)</label>
+      <label class="radio"><input type="radio" name="engine" value="gemini"> Gemini (أدق للإنشاد — يحتاج مفتاحًا)</label>
+      <input id="geminiKey" type="password" placeholder="مفتاح Gemini API (يُحفظ في جهازك فقط)">
+      <input id="geminiModel" placeholder="اسم النموذج" value="gemini-2.5-flash">
+      <h2>التصحيح</h2>
+      <label>درجة التسامح مع النطق <input type="range" id="tolerance" min="50" max="95" value="75"> <span id="tolVal">75%</span></label>
+      <label class="check"><input type="checkbox" id="showPromptFirst" checked> أظهر أول كلمة من البيت قبل التسميع</label>
+      <h2>البيانات</h2>
+      <div class="controls">
+        <button id="exportProgress">تنزيل نسخة من التقدم</button>
+        <label class="file">استرجاع نسخة<input type="file" id="importProgress" accept=".json"></label>
+        <button class="danger" id="resetProfile">مسح تقدم الحافظ الحالي</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>كل البيانات محفوظة في جهازك فقط · صنع لمصطفى</footer>
+<script src="app.js"></script>
+</body>
+</html>
