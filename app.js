@@ -61,7 +61,7 @@ let poemsIndex = [];
 let recog = null, recording = false, finalText = '', mediaRec = null, chunks = [];
 let hintCount = 0, reviewQueue = null;
 
-const settings = Object.assign({ engine: 'browser', geminiKey: '', geminiModel: 'gemini-2.5-flash', tolerance: 75, showPromptFirst: true }, LS.get('settings', {}));
+const settings = Object.assign({ engine: 'browser', localModel: 'Xenova/whisper-base', geminiKey: '', geminiModel: 'gemini-2.5-flash', tolerance: 75, showPromptFirst: true }, LS.get('settings', {}));
 const saveSettings = () => LS.set('settings', settings);
 
 function profiles() { return LS.get('profiles', ['مصطفى']); }
@@ -210,13 +210,19 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 async function toggleMic() {
   if (recording) return stopMic();
   finalText = ''; $('#live').textContent = '…أستمع';
-  if (settings.engine === 'gemini') {
-    if (!settings.geminiKey) { alert('أدخل مفتاح Gemini من الإعدادات'); return; }
+  if (settings.engine === 'gemini' || settings.engine === 'local') {
+    if (settings.engine === 'gemini' && !settings.geminiKey) { alert('أدخل مفتاح Gemini من الإعدادات'); return; }
+    if (settings.engine === 'local' && !window.localASR) { alert('المحرك المحلي لم يُحمَّل بعد. افتح الإعدادات ونزّل النموذج (يحتاج إنترنت أول مرة فقط).'); return; }
+    if (settings.engine === 'local') window.localASR.load(settings.localModel).catch(() => {}); // تجهيز النموذج أثناء الكلام
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       chunks = []; mediaRec = new MediaRecorder(stream);
       mediaRec.ondataavailable = e => chunks.push(e.data);
-      mediaRec.onstop = () => { stream.getTracks().forEach(t => t.stop()); transcribeGemini(new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' })); };
+      mediaRec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' });
+        settings.engine === 'local' ? transcribeLocal(blob) : transcribeGemini(blob);
+      };
       mediaRec.start();
     } catch (e) { alert('تعذّر الوصول إلى الميكروفون'); return; }
   } else {
@@ -241,6 +247,16 @@ function stopMic() {
   if (recog) { recog.onend = null; recog.stop(); setTimeout(() => evaluate(finalText.trim() || $('#live').textContent), 400); }
 }
 function setMicUI() { const b = $('#micBtn'); b.classList.toggle('recording', recording); b.textContent = recording ? '⏹️ انتهيت — صحّح' : '🎙️ ابدأ التسميع'; }
+async function transcribeLocal(blob) {
+  try {
+    $('#live').textContent = '…جارٍ التفريغ في جهازك';
+    const t0 = performance.now();
+    const text = await window.localASR.transcribe(blob, settings.localModel,
+      p => { if (!p.ready) $('#live').textContent = `…تنزيل النموذج ${p.pct}% (${p.mb} م.ب)`; });
+    console.log('local ASR', Math.round(performance.now() - t0) + 'ms', text);
+    $('#live').textContent = text || '(لم يُسمع شيء)'; evaluate(text);
+  } catch (e) { $('#live').textContent = 'تعذّر التفريغ المحلي: ' + e.message; }
+}
 async function transcribeGemini(blob) {
   try {
     const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
@@ -314,6 +330,24 @@ $('#importJson').onchange = e => readFile(e.target, j => { const p = validate(j)
 $('#addProfile').onclick = () => { const n = prompt('اسم الحافظ:'); if (!n) return; const ps = profiles(); if (!ps.includes(n)) ps.push(n); LS.set('profiles', ps); LS.set('profile', n); renderProfiles(); resetStage(); renderReview(); };
 $('#profileSelect').onchange = e => { LS.set('profile', e.target.value); reviewQueue = null; resetStage(); renderReview(); };
 $$('input[name=engine]').forEach(r => { r.checked = r.value === settings.engine; r.onchange = () => { settings.engine = r.value; saveSettings(); }; });
+$('#localModel').value = settings.localModel;
+$('#localModel').onchange = e => { settings.localModel = e.target.value; saveSettings(); refreshLocalStatus(); };
+async function refreshLocalStatus() {
+  const el = $('#localStatus');
+  if (!window.localASR) { el.textContent = navigator.onLine ? '…جارٍ تحميل المحرك' : 'المحرك غير محمَّل (يحتاج إنترنت أول مرة)'; return; }
+  el.textContent = (await window.localASR.isCached(settings.localModel)) ? '✅ النموذج محفوظ في الجهاز ويعمل دون إنترنت' : 'لم يُنزَّل بعد';
+}
+window.addEventListener('localasr-ready', refreshLocalStatus); refreshLocalStatus();
+$('#localDownload').onclick = async () => {
+  if (!window.localASR) { alert('المحرك لم يُحمَّل بعد، تأكد من الاتصال بالإنترنت ثم أعد فتح الصفحة.'); return; }
+  const b = $('#localDownload'); b.disabled = true;
+  try {
+    await window.localASR.load(settings.localModel, p => { $('#localStatus').textContent = p.ready ? 'تم' : `…تنزيل ${p.pct}% من ${p.mb} م.ب`; });
+    await refreshLocalStatus();
+  } catch (e) { $('#localStatus').textContent = 'فشل التنزيل: ' + e.message; }
+  b.disabled = false;
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 $('#geminiKey').value = settings.geminiKey; $('#geminiKey').onchange = e => { settings.geminiKey = e.target.value.trim(); saveSettings(); };
 $('#geminiModel').value = settings.geminiModel; $('#geminiModel').onchange = e => { settings.geminiModel = e.target.value.trim(); saveSettings(); };
 $('#tolerance').value = settings.tolerance; $('#tolVal').textContent = settings.tolerance + '%';

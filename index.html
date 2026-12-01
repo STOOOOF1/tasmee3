@@ -101,6 +101,16 @@
     <div class="card">
       <h2>التعرّف على الصوت</h2>
       <label class="radio"><input type="radio" name="engine" value="browser" checked> مجاني (متصفح Chrome)</label>
+      <label class="radio"><input type="radio" name="engine" value="local"> محلي في الجهاز (Whisper — يعمل دون إنترنت بعد التنزيل)</label>
+      <div class="controls">
+        <select id="localModel">
+          <option value="Xenova/whisper-tiny">صغير جدًا (tiny) ~40 م.ب — أسرع وأقل دقة</option>
+          <option value="Xenova/whisper-base">متوسط (base) ~75 م.ب — المقترح</option>
+          <option value="Xenova/whisper-small">كبير (small) ~250 م.ب — أدق وأبطأ</option>
+        </select>
+        <button id="localDownload">⬇️ نزّل النموذج</button>
+      </div>
+      <p class="muted" id="localStatus"></p>
       <label class="radio"><input type="radio" name="engine" value="gemini"> Gemini (أدق للإنشاد — يحتاج مفتاحًا)</label>
       <input id="geminiKey" type="password" placeholder="مفتاح Gemini API (يُحفظ في جهازك فقط)">
       <input id="geminiModel" placeholder="اسم النموذج" value="gemini-2.5-flash">
@@ -119,5 +129,6 @@
 
 <footer>كل البيانات محفوظة في جهازك فقط · صنع لمصطفى</footer>
 <script src="app.js"></script>
+<script type="module" src="local-asr.js"></script>
 </body>
 </html>
